@@ -182,7 +182,13 @@ td {
     padding: 5px 10px;
 }
 
+.button_adm button{
+    border: none;
 
+    background-color: transparent;
+    
+
+}
 
 
 

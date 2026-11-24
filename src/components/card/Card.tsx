@@ -37,12 +37,12 @@ return(<article className="prod_card">
     </p>
     <p className="card_rodape">
         <data value={valor}>R$ {valor} / kg</data>
-        <span className="card_av">
+        {/* <span className="card_av">
         <img src={icon} alt="icone de usuarios" />
             <data value={quantidadedeAvaliacoes}>{quantidadedeAvaliacoes}</data>
             <img src={icon2} alt="icone de estrela" />
             <data value={nota}>{nota}</data>
-        </span>
+        </span> */}
     </p>
 </article>)
 

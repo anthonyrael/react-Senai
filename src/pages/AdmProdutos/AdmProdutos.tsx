@@ -1,10 +1,48 @@
 import './AdmProdutos.css'
 import iconJacquin from '../../assets/img/icon_jacquin.png'
 import Dialog from '../../components/dialog/Dialog';
-import { useState } from 'react';
+import { use, useEffect, useState } from 'react';
+import type { ProdutoRequest, Produto } from '../../types/Produto';
+import type { Categoria } from '../../types/categoria';
+import produtoService from '../../services/produtoService';
+import categoriaService from '../../services/categoriaService';
+import ListaProdutos from '../ListaProdutos/listaProdutos';
+
+
+const formularioVazio: ProdutoRequest = {
+  nome: '',
+  descricaoCurta: '',
+  descricaoLonga: '',
+  precoPorKg: 0,
+  ativo: true,
+  imagem: '',
+  categoriaIds: [],
+  categorias: []
+}
+
+
 function AdmProdutos(){
+  const[produtos, setProdutos] = useState<Produto[]>([]);
+  const[categorias, setCategorias] = useState<Categoria[]>([]);
+  const [formulario, setFormulario] = useState<ProdutoRequest>(formularioVazio);
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const[excluindo, setExcluindo] = useState<Produto | null>(null);
+  const [erro, setErro] = useState('');
+  const [mensagem, setMensagem] = useState('');
+  const [salvando, setSalvando] = useState(false);
   const [mostrar, setMostrar] = useState(false)
-const aoFechar = ( )=> setMostrar(false)
+useEffect(() => {
+if(!sessionStorage.getItem('token')) return;
+  Promise.all([produtoService.listar(), categoriaService.listar()])
+.then(([lista, categoriasAPI])=> 
+  {setProdutos(lista)
+  setCategorias(categoriasAPI);
+})
+  .catch(() => setErro('Não foi possivel carregar os dados.'))
+})
+
+  const aoFechar = ()=> setMostrar(false)
 const aoConfirmar = () => {alert("Produto excluido") 
   setMostrar(false)
   
@@ -114,6 +152,7 @@ const aoConfirmar = () => {alert("Produto excluido")
               joconde.
             </td>
             <td data-cell="opções">
+                <div className='button_adm'>
               <button type='button' onClick={() => setMostrar (true)}>
 
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
@@ -124,6 +163,8 @@ const aoConfirmar = () => {alert("Produto excluido")
                   />
               </svg>
                   </button>
+
+                  </div>
             </td>
           </tr>
           <tr>
