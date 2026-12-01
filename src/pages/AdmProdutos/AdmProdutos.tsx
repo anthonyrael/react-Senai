@@ -28,6 +28,10 @@ function AdmProdutos() {
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [excluindo, setExcluindo] = useState<Produto | null>(null);
+  const [alterandoAtivo, setAlterandoAtivo] = useState<Produto | null>(null);
+  const [atualizandoAtivo, setAtualizandoAtivo] = useState(false);
+  const [erroAtivo, setErroAtivo] = useState("");
+  const [mensagemAtivo, setMensagemAtivo] = useState("");
   const [erro, setErro] = useState('');
   const [mensagem, setMensagem] = useState('');
   const [salvando, setSalvando] = useState(false);
@@ -42,6 +46,14 @@ function AdmProdutos() {
       })
       .catch(() => setErro('Não foi possivel carregar os dados.'))
   }, [])
+  function alterarCategoria(id:number) {
+    setFormulario(atual => ({
+      ...atual,
+      categoriasIds: atual.categoriaIds.includes(id)
+        ? atual.categoriaIds.filter(valor => valor !== id)
+        : [...atual.categoriaIds, id]
+    }))
+  }
 
   function limparFormulario() {
     setFormulario(formularioVazio);
@@ -106,6 +118,28 @@ finally{
     }
 
   }
+
+  async function confirmarAlterarAtivo() {
+if (!alterandoAtivo || atualizandoAtivo) return;
+const {id, ...dados} = alterandoAtivo;
+setAtualizandoAtivo(true);
+setErroAtivo("");
+setMensagem("");
+try{
+  const atualizando = await produtoService.atualizar(id, {...dados,ativo:
+  !dados.ativo})
+  setProdutos(anteriores => anteriores.map(item => item.id === id ? atualizando : item));
+  setMensagemAtivo(`Produto ${atualizando.nome} ${atualizando.ativo ? 'ativado' : 'inativado'}.`);
+  }catch{
+    setErroAtivo("Não foi possivel alterar o status do produto.");
+  }
+  finally{
+    setAtualizandoAtivo(false);
+    setAlterandoAtivo(null);
+}
+
+  }
+}
   function alterarCategoria(id: number): void {
     throw new Error('Function not implemented.');
   }
@@ -157,7 +191,12 @@ finally{
                         />
                       </svg>
                     </label>
-                    <input type="file" name="img" id="img" />
+                    <input type="file" name="img" id="img" 
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={evento =>
+                      setArquivo(evento.target.files?.[0]??
+                        null )
+                    }/>
                   </div>
                 </div>
                 <div className="linha_form lf_coluna">
@@ -167,7 +206,9 @@ finally{
                     name=""
                     id=""
                     rows={2}
-                    defaultValue={""}
+                 value={formulario.descricaoCurta}
+                 onChange={evento => setFormulario({...formulario, descricaoCurta: evento.target.value})}
+                 required
                   />
                 </div>
               </div>
@@ -175,28 +216,49 @@ finally{
                 <div className="linha_form lf_linha">
                   <div className="input_valor lf_coluna">
                     <label htmlFor="">valor por quilo</label>
-                    <input type="text" name="" id="" />
+                    <input     type="text" 
+                     id="produto-preco"
+                     min="0"
+                     step="0.01"
+                      value={formulario.precoPorKg}
+                      onChange={evento => setFormulario({...formulario, precoPorKg: Number(evento.target.
+                        value
+                      )})}
+                     required />
                   </div>
                   <div className="input_ativo lf_coluna">
                     <label htmlFor="">ativo</label>
-                    <input type="checkbox" name="" id="" />
+                    <input 
+                    type="checkbox" 
+                     id="produto-ativo"
+                      checked={formulario.ativo}
+                      onChange={evento => setFormulario({...formulario,
+                        ativo: evento.target.checked})}
+                     
+                     
+                     />
                   </div>
                 </div>
                 <div className="linha_form lf_coluna">
-                  <label htmlFor="">descrição longa</label>
+                  <label htmlFor="produto-longa">descrição longa</label>
                   <textarea
-                    name=""
+                    
                     id=""
                     rows={7}
                     placeholder="Ex: Um ícone da patisserie francesa, o Gâteau Opéra é uma celebração de texturas e sabores intensos. Composto por camadas finíssimas de biscuit joconde embebido em xarope de café, entrelaçadas com um sedoso creme de manteiga de café e ganache de chocolate belga 70%. Cada fatia é uma viagem sensorial à Belle Époque de Paris."
-                    defaultValue={""}
+                 value={formulario.descricaoLonga}
+                 onChange={evento => setFormulario({...formulario, descricaoLonga: evento.target.value})}
+                 required
                   />
                 </div>
               </div>
             </div>
           {erro && <p role='alert'>{erro}</p>}
           {mensagem && <p role='status'>{mensagem}</p>}
-            <input type="button" defaultValue="cadastrar" />
+           <button type='submit'
+           disabled={salvando}>
+            {salvando ? "Salvando..." : "Salvar alterações"}
+           </button>
           </form>
         </div>
       </section>
@@ -207,6 +269,8 @@ finally{
               <span>Liste des Produits</span>
               <hr />
             </div>
+            {erroAtivo && <p role='alert'>{erroAtivo}</p>}
+            {mensagemAtivo && <p role='status'>{mensagemAtivo}</p>}
             <table>
               <thead>
                 <tr>
@@ -217,7 +281,7 @@ finally{
                 </tr>
               </thead>
               <tbody>
-                {produtos.map(produto => (
+                {Produtos.map(Produto => 
                   <tr key={produto.id}>
 
                     <td data-cell="nome">{produto.nome}</td>
@@ -237,11 +301,17 @@ finally{
                               d="M256.5 91.4C258.5 84.6 264.8 80 271.8 80L368.2 80C375.3 80 381.5 84.6 383.5 91.4L394.5 128L245.5 128L256.5 91.4zM212.1 128L112 128C103.2 128 96 135.2 96 144C96 152.8 103.2 160 112 160L528 160C536.8 160 544 152.8 544 144C544 135.2 536.8 128 528 128L427.9 128L414.2 82.2C408.1 61.9 389.4 48 368.2 48L271.8 48C250.6 48 231.9 61.9 225.8 82.2L212.1 128zM128 208L128 512C128 547.3 156.7 576 192 576L448 576C483.3 576 512 547.3 512 512L512 208L480 208L480 512C480 529.7 465.7 544 448 544L192 544C174.3 544 160 529.7 160 512L160 208L128 208zM240 272C240 263.2 232.8 256 224 256C215.2 256 208 263.2 208 272L208 464C208 472.8 215.2 480 224 480C232.8 480 240 472.8 240 464L240 272zM336 272C336 263.2 328.8 256 320 256C311.2 256 304 263.2 304 272L304 464C304 472.8 311.2 480 320 480C328.8 480 336 472.8 336 464L336 272zM432 272C432 263.2 424.8 256 416 256C407.2 256 400 263.2 400 272L400 464C400 472.8 407.2 480 416 480C424.8 480 432 472.8 432 464L432 272z" />
                           </svg>
                         </button>
+                        <input 
+                        type='checkbox'
+                        checked={produto.ativo} 
+                        disabled={atualizandoAtivo}
+                        onChange={() => setAlterandoAtivo(produto)}
+                        ><input/>
                       </div>
 
                     </td>
                   </tr>
-                ))}
+                )}
 
 
 
@@ -255,8 +325,21 @@ finally{
             textoConfirmar='excluir'
             textoCancelar='Cancelar'
             aoConfirmar={excluir}
-            aoFechar={() => setExcluindo(null)} /></>
+            aoFechar={() => setExcluindo(null)} />
+    
+  <Dialog
+            title={`${alterandoAtivo?.ativo ? 'inativar' : 'ativar'}Produto`}
+            mostrar={alterandoAtivo !== null}
+            mensagem='Confirme a alteração  de status do produto'
+            textoConfirmar={alterandoAtivo?.ativo? "inativar" : "ativar"}
+            textoCancelar='cancelar'
+            aoConfirmar={confirmarAlteracaoAtivo}
+            aoFechar={()=> {
+                if (! atualizandoAtivo) setAlterandoAtivo(null)
+            }}/>
+    </>
     </main>
+
 
   )
 }
